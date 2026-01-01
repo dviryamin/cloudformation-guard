@@ -328,6 +328,38 @@ rule SOME_RULE when %template !empty {
 }
 ```
 
+### keys
+
+This function can be used to extract all the keys from a map/object
+
+#### Argument(s)
+
+1. `collection`: A query that resolves to a map/object or any other type
+
+#### Return value
+
+Returns a list containing all the keys from the input map. For non-map types, returns an empty list.
+
+#### Example
+
+The following example shows how to extract keys from a map and check specific conditions:
+
+```
+let template = Resources.*[ Type == 'AWS::S3::Bucket' ]
+
+rule PROPERTIES_ALLOWLIST when %template !empty {
+    let res = keys(%template.Properties)
+    %res in ["PublicAccessBlockConfiguration", "BucketName"]
+
+    << Violation: Properties must only contain 'PublicAccessBlockConfiguration' or 'BucketName' >>
+
+    let config_keys = keys(%template.Properties.PublicAccessBlockConfiguration)    
+    %config_keys in ["BlockPublicAcls", "BlockPublicPolicy", "IgnorePublicAcls", "RestrictPublicBuckets"]
+    
+    << Violation: PublicAccessBlockConfiguration contains invalid properties. Only 'BlockPublicAcls', 'BlockPublicPolicy', 'IgnorePublicAcls', and 'RestrictPublicBuckets' are allowed >>
+}
+```
+
 ## Converter Functions
 
 It's important to note that if the the argument passed to any of the converter functions is a list, any element in the list that is of a type not supported for the conversion function, is skipped and left out of the final result.

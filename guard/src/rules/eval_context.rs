@@ -3,7 +3,7 @@ use crate::rules::exprs::{
     AccessQuery, Block, Conjunctions, FunctionExpr, GuardClause, LetExpr, LetValue,
     ParameterizedRule, QueryPart, Rule, RulesFile, SliceDisplay,
 };
-use crate::rules::functions::collections::count;
+use crate::rules::functions::collections::{count, keys};
 use crate::rules::functions::converters::{
     parse_bool, parse_char, parse_float, parse_int, parse_str,
 };
@@ -1182,6 +1182,7 @@ pub(crate) enum FunctionName {
     Count,
     Join,
     JsonParse,
+    Keys,
     Now,
     ParseBoolean,
     ParseChar,
@@ -1203,6 +1204,7 @@ impl FunctionName {
             FunctionName::Substring | FunctionName::RegexReplace => 3,
             FunctionName::Count
             | FunctionName::JsonParse
+            | FunctionName::Keys
             | FunctionName::ToUpper
             | FunctionName::ToLower
             | FunctionName::UrlDecode
@@ -1223,6 +1225,7 @@ impl std::fmt::Display for FunctionName {
             FunctionName::Count => "count",
             FunctionName::Join => "join",
             FunctionName::JsonParse => "json_parse",
+            FunctionName::Keys => "keys",
             FunctionName::Now => "now",
             FunctionName::ParseBoolean => "parse_boolean",
             FunctionName::ParseChar => "parse_char",
@@ -1248,6 +1251,7 @@ impl TryFrom<&str> for FunctionName {
             "count" => Ok(FunctionName::Count),
             "join" => Ok(FunctionName::Join),
             "json_parse" => Ok(FunctionName::JsonParse),
+            "keys" => Ok(FunctionName::Keys),
             "now" => Ok(FunctionName::Now),
             "parse_boolean" => Ok(FunctionName::ParseBoolean),
             "parse_char" => Ok(FunctionName::ParseChar),
@@ -1269,6 +1273,7 @@ impl TryFrom<&str> for FunctionName {
 
 struct CountFunction;
 struct JsonParseFunction;
+struct KeysFunction;
 struct RegexReplaceFunction;
 struct SubstringFunction;
 struct ToUpperFunction;
@@ -1292,6 +1297,7 @@ impl Callable for FunctionName {
         match self {
             FunctionName::Count => CountFunction.call(args),
             FunctionName::JsonParse => JsonParseFunction.call(args),
+            FunctionName::Keys => KeysFunction.call(args),
             FunctionName::RegexReplace => RegexReplaceFunction.call(args),
             FunctionName::Substring => SubstringFunction.call(args),
             FunctionName::ToUpper => ToUpperFunction.call(args),
@@ -1324,6 +1330,12 @@ impl Callable for NowFunction {
 impl Callable for CountFunction {
     fn call(&self, args: &[Vec<QueryResult>]) -> Result<Vec<Option<PathAwareValue>>> {
         Ok(vec![Some(count(&args[0]))])
+    }
+}
+
+impl Callable for KeysFunction {
+    fn call(&self, args: &[Vec<QueryResult>]) -> Result<Vec<Option<PathAwareValue>>> {
+        keys(&args[0])
     }
 }
 
